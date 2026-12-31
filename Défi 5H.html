@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Défi 5H</title>
+<meta name="claude:search" content="Un tableau de défis à trois, au style jeu vidéo, avec un compte à rebours de cinq heures partagé. On coche les défis, on suit la part de chaque joueur et une barre de progression avance.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Rajdhani:wght@500;700&display=swap">
+<style>
+:root{--bg:#090716;--card:#15112b;--line:#2e2757;--txt:#eeeaff;--mut:#9d96c4;--a:#8b5cff;--b:#22e4ff;--ok:#3dffa0;--hot:#ff3d8b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(ellipse at 50% -10%,#2a1660,var(--bg) 60%) fixed,var(--bg);color:var(--txt);font:500 17px/1.3 Rajdhani,system-ui,sans-serif;min-height:100vh}
+main{max-width:620px;margin:auto;padding:16px 14px 50px}
+button,input{font:inherit;color:inherit}
+button{background:#221c45;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer;font-weight:700}
+button:active{transform:scale(.95)}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1{font:900 clamp(28px,9vw,44px)/1 Orbitron,sans-serif;text-align:center;letter-spacing:2px;background:linear-gradient(90deg,var(--b),var(--a),var(--hot));-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0 14px}
+#msg{display:none;border:1px solid var(--hot);border-radius:10px;padding:8px 12px;margin-bottom:12px;text-align:center}
+.hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:#100c24f2;border:1px solid var(--a);border-radius:18px;padding:12px;box-shadow:0 0 28px #8b5cff55;text-align:center}
+#clock{font:900 clamp(38px,13vw,64px)/1.1 Orbitron,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 18px var(--b)}
+#clock.low{color:var(--hot);text-shadow:0 0 18px var(--hot)}
+.ctl{display:flex;gap:8px;justify-content:center;margin:8px 0 10px}
+#go{background:linear-gradient(90deg,var(--a),#d13dff);border:0;min-width:140px}
+.bar{height:20px;background:#070512;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b),var(--ok));transition:width .5s;box-shadow:0 0 14px var(--b)}
+.stat{display:flex;justify-content:space-between;margin-top:5px;color:var(--mut)}
+.stat b{color:var(--ok);font:900 18px Orbitron,sans-serif}
+</style>
+<h1>DÉFI 5H</h1>
+<div id="msg" role="status"></div>
+<section class="hud">
+<div id="clock">05:00:00</div>
+<div class="ctl"><button id="go" disabled>▶ Lancer</button><button id="rst" disabled>↺ Reset</button></div>
+<div class="bar"><i id="fill"></i></div>
+<div class="stat"><span id="count">0 / 10 défis</span><b id="pct">0 %</b></div>
+</section>
+
+<style>
+h2{font:600 14px Orbitron,sans-serif;color:var(--mut);margin:20px 0 8px}
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.team input{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center;font-weight:700}
+.team input:nth-child(1){border-bottom:3px solid var(--b)}.team input:nth-child(2){border-bottom:3px solid var(--hot)}.team input:nth-child(3){border-bottom:3px solid var(--ok)}
+.hint{color:var(--mut);font-size:15px;margin-top:6px}
+</style>
+<h2>L'ÉQUIPE</h2>
+<div class="team" id="team"></div>
+
+<style>
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.q.done{border-color:var(--ok);box-shadow:0 0 14px #3dffa044}
+.head{display:flex;align-items:center;gap:10px;padding:10px}
+.chk{width:40px;height:40px;flex:none;padding:0;font-size:22px}
+.done .chk{background:var(--ok);color:#06150d;border-color:var(--ok)}
+.name{flex:1;min-width:0;font-weight:700;font-size:19px}
+.done .name{text-decoration:line-through;color:var(--mut)}
+.name small{display:block;font-size:14px;color:var(--mut);font-weight:500}
+.mini{height:4px;background:#070512}.mini i{display:block;height:100%;width:0;background:var(--b);transition:width .4s}
+.arrow{width:40px;padding:0;flex:none;border:0;background:none;font-size:22px}
+.arrow span{display:inline-block;transition:transform .2s}
+.open .arrow span{transform:rotate(90deg)}
+.body{display:none;padding:4px 10px 12px}.open .body{display:block}
+.p{display:flex;align-items:center;gap:10px;width:100%;margin-top:7px;min-height:48px;text-align:left;font-size:18px}
+.p .box{width:28px;height:28px;flex:none;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center}
+.p .who{flex:1;min-width:0}
+.p:nth-child(1){border-left:4px solid var(--b)}.p:nth-child(2){border-left:4px solid var(--hot)}.p:nth-child(3){border-left:4px solid var(--ok)}
+.p.on{background:#163b32}.p.on .box{background:var(--ok);border-color:var(--ok);color:#06150d}
+</style>
+<h2>LES DÉFIS</h2>
+<div id="list"></div>
+
+<style>#wipe{display:block;margin:24px auto 0;color:var(--hot)}</style>
+<button id="wipe" disabled>Remettre tous les défis à zéro</button>
+</main>
+<script type="module">
+const DUR=5*3600e3;
+const Q=[
+{id:"salto",t:"🤸 100 saltos au trampoline",n:100},
+{id:"tractions",t:"💪 50 tractions",n:50},
+{id:"pompes",t:"🔥 300 pompes",n:300},
+{id:"fortnite",t:"🎯 3 top 1 Fortnite",n:3},
+{id:"brawl",t:"⭐ 30 top 1 Brawl Stars",n:30},
+{id:"clash",t:"👑 3 arènes Clash Royale",n:3},
+{id:"film",t:"🎬 Finir 1 film",n:1,team:true},
+{id:"rl",t:"🚗 3 wins Rocket League",n:3},
+{id:"gainage",t:"🧱 15 min de gainage cumulé",n:900,time:true},
+{id:"pas",t:"👟 5 000 pas",n:5000}];
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const fmt=(q,v)=>q.time?`${Math.floor(v/60)}:${String(v%60).padStart(2,"0")}`:v.toLocaleString("fr-FR");
+const share=(q,i)=>Math.floor(q.n/3)+(i<q.n%3?1:0);
+
+let names=["Paul","Corentin","Timothée"],timer={running:false,left:DUR,end:0},done={},counts={},ready=false,db=null;
+const views={};
+
+const say=t=>{$("msg").textContent=t;$("msg").style.display="block"};
+const fail=e=>say("Impossible d'enregistrer ou de synchroniser. Vérifiez que vous avez le droit de modifier la page, puis rechargez-la.");
+const queue={};
+function save(path,data){
+  if(!db)return;
+  queue[path]=(queue[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(fail);
+}
+
+names.forEach((n,i)=>{
+  const f=el("input");f.id="n"+i;f.maxLength=14;f.setAttribute("aria-label","Pseudo du joueur "+(i+1));f.disabled=true;
+  f.onchange=()=>{names=names.slice();names[i]=f.value.trim()||"Joueur "+(i+1);save("state/names",{n:names});render()};
+  $("team").append(f);
+});
+
+Q.forEach(q=>{
+  const card=el("article","q"),head=el("div","head"),chk=el("button","chk"),name=el("div","name",q.t),sub=el("small"),body=el("div","body"),mini=el("div","mini"),fill=el("i");
+  chk.setAttribute("aria-label","Cocher : "+q.t);chk.disabled=true;
+  chk.onclick=()=>{const on=!done[q.id];setDone(q,on);if(!q.team)[0,1,2].forEach(i=>setPart(q,i,on));render()};
+  name.append(sub);head.append(chk,name);mini.append(fill);
+  const v=views[q.id]={card,chk,sub,fill,rows:[],btns:[chk]};
+  if(!q.team){
+    const ar=el("button","arrow");ar.append(el("span",null,"▸"));ar.setAttribute("aria-label","Détails : "+q.t);ar.setAttribute("aria-expanded","false");
+    ar.onclick=()=>ar.setAttribute("aria-expanded",card.classList.toggle("open"));
+    head.append(ar);
+    [0,1,2].forEach(i=>{
+      const p=el("button","p"),box=el("span","box"),who=el("span","who"),val=el("span");
+      p.append(box,who,val);p.disabled=true;p.onclick=()=>toggle(q,i);body.append(p);
+      v.btns.push(p);v.rows.push({p,box,who,val});
+    });
+  }
+  card.append(head,mini,body);$("list").append(card);
+});
+
+const get=(q,i)=>counts[q.id+"-"+i]||0;
+const total=q=>get(q,0)+get(q,1)+get(q,2);
+const has=(q,i)=>get(q,i)>=share(q,i);
+function setPart(q,i,on){const val=on?share(q,i):0;counts[q.id+"-"+i]=val;save("counts/"+q.id+"-"+i,{v:val})}
+function setDone(q,on){done[q.id]=on;save("done/"+q.id,{v:on})}
+function toggle(q,i){
+  setPart(q,i,!has(q,i));
+  const all=[0,1,2].every(j=>has(q,j));
+  if(all!==!!done[q.id])setDone(q,all);
+  render();
+}
+function render(){
+  let sum=0,nb=0;
+  names.forEach((n,i)=>{const f=$("n"+i);if(document.activeElement!==f)f.value=n});
+  Q.forEach(q=>{
+    const v=views[q.id],d=!!done[q.id],r=d?1:Math.min(total(q)/q.n,1);
+    sum+=r;nb+=d;
+    v.card.classList.toggle("done",d);v.chk.textContent=d?"✓":"";v.chk.setAttribute("aria-pressed",d);
+    v.fill.style.width=r*100+"%";
+    v.sub.textContent=q.team?(d?"Terminé":"Tous ensemble"):`${fmt(q,total(q))} / ${fmt(q,q.n)}`;
+    v.rows.forEach((row,i)=>{const on=has(q,i);row.p.classList.toggle("on",on);row.p.setAttribute("aria-pressed",on);row.box.textContent=on?"✓":"";row.who.textContent=names[i];row.val.textContent=fmt(q,share(q,i))+(q.time?" min":"")});
+  });
+  const pct=Math.floor(sum/Q.length*100+1e-9);
+  $("fill").style.width=pct+"%";$("pct").textContent=pct+" %";
+  $("count").textContent=nb===Q.length?"🏆 DÉFI RÉUSSI !":`${nb} / ${Q.length} défis`;
+  tick();
+}
+
+const left=()=>Math.max(0,timer.running?Math.min(DUR,timer.end-Date.now()):timer.left);
+function tick(){
+  const s=Math.ceil(left()/1000),c=$("clock");
+  c.textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,"0")).join(":");
+  c.classList.toggle("low",s<=600);
+  $("go").textContent=s===0?"⏱ Temps écoulé":timer.running?"⏸ Pause":timer.left<DUR?"▶ Reprendre":"▶ Lancer";
+  $("go").disabled=!ready||s===0;
+}
+setInterval(tick,250);
+function setTimer(t){timer=t;save("state/timer",t);tick()}
+$("go").onclick=()=>setTimer(timer.running?{running:false,left:left(),end:0}:{running:true,left:timer.left,end:Date.now()+timer.left});
+
+function confirmTap(btn,action){
+  let armed=0;const label=btn.textContent;
+  const off=()=>{clearTimeout(armed);armed=0;btn.textContent=label};
+  btn.onclick=()=>{if(armed){off();action()}else{btn.textContent="Confirmer ?";armed=setTimeout(off,3000)}};
+}
+confirmTap($("rst"),()=>setTimer({running:false,left:DUR,end:0}));
+confirmTap($("wipe"),()=>{
+  Q.forEach(q=>{done[q.id]=false;save("done/"+q.id,{v:false});
+    if(!q.team)[0,1,2].forEach(i=>{counts[q.id+"-"+i]=0;save("counts/"+q.id+"-"+i,{v:0})})});
+  render();
+});
+
+function unlock(){
+  ready=true;
+  document.querySelectorAll("button,input").forEach(e=>e.disabled=false);
+  render();
+}
+render();
+(async()=>{
+  const slow=setTimeout(()=>say("Connexion en cours… Si rien ne change, vérifiez que vous êtes connecté à Claude."),10000);
+  db=window.claude?.use?await window.claude.use("db"):null;
+  if(!db){clearTimeout(slow);say("Mode hors ligne : rien n'est partagé avec les autres. Connectez-vous à Claude et rouvrez la page.");unlock();return}
+  const got=new Set();
+  const listen=(col,apply)=>db.collection(col).onSnapshot(s=>{
+    s.docs.forEach(d=>apply(d.id,d.data()));
+    got.add(col);
+    if(got.size===3&&!ready){clearTimeout(slow);$("msg").style.display="none";unlock()}else render();
+  },fail);
+  listen("state",(id,d)=>{if(id==="timer")timer={...d};if(id==="names")names=[...d.n]});
+  listen("done",(id,d)=>done[id]=d.v);
+  listen("counts",(id,d)=>counts[id]=d.v);
+})();
+</script>
+</body>
+</html>
